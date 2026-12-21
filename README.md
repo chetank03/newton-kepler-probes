@@ -14,6 +14,8 @@ with 100 past positions it can read out the ellipse parameters ("Keplerian" mode
   At context 10 and 100 the trained and untrained networks are about equally poor.
 - When each orbit has its own central mass, training creates a representation of that mass at long context
   (R2 0.88 trained against 0.31 untrained at context 100).
+- The untrained network's scores grow with model width (force at context 2: 0.80 at width 16, 0.89 at width 128)
+  while the trained force score stays near 0.96, which supports a random-feature explanation.
 
 ## Setup
 
@@ -24,8 +26,8 @@ The authors' code is imported from `repo/` and is not redistributed here. Commit
 
 ## Reproduce
 
-    python sweep.py repo --jobs 3      # generates data, runs all 65 trainings (resumable)
-    python plot.py                     # figs/gm1.png, figs/gmvar.png, result tables
+    python sweep.py repo --jobs 3      # generates data, runs all 95 trainings (resumable)
+    python plot.py                     # figs/gm1.png, figs/gmvar.png, figs/width.png, result tables
     python analysis.py repo            # authors' probe protocol, failure cases (figs/failure.png)
     python examples.py repo            # example predictions (figs/examples.png)
 
@@ -41,7 +43,7 @@ need the checkpoints, which `sweep.py` writes next to the JSON files.
 |---|---|
 | `gen.py` | Orbit data. Same random draws as the authors' generator; optional per-orbit central mass |
 | `run.py` | Trains the authors' model at one context length, then runs all probes and controls |
-| `sweep.py` | All context lengths x 5 seeds for both datasets |
+| `sweep.py` | All context lengths x 5 seeds for both datasets, plus the width study |
 | `plot.py` | Mean and standard deviation over seeds, figures and tables |
 | `analysis.py` | Authors' probe protocol next to ours, and failure cases |
 | `examples.py` | One-step-ahead predictions on held-out orbits |
@@ -62,6 +64,9 @@ Gaussian input noise 0.1, 20001 steps, batch size 128 * 100 / context. Loss on t
 **Sweep.** Context lengths 2, 5, 10, 20, 50, 100 (plus 3 for `gmvar`), seeds 1 to 5. The seed changes the model
 initialisation and the sampling of sequences; the orbit data is fixed. 65 runs in total.
 
+**Width study.** Fixed-mass data, widths 16, 64 and 128 at contexts 2 and 100, 5 seeds (30 more runs; width 32 is
+the main sweep). Depth, steps and data are unchanged.
+
 **Probes.** Linear regression from the activations at the last position to the target: force at the current
 position (Fx, Fy), ellipse semi-axes (a, b), Laplace-Runge-Lenz vector, eccentricity, and central mass.
 Fitted on 5000 sequences from training orbits and scored (R2) on 5000 sequences from held-out orbits.
@@ -77,7 +82,7 @@ A float32 least-squares fit on them gave different R2 on different machines, so 
 float64 and standardise them first.
 
 **Compute.** One NVIDIA RTX 5070 Ti (16 GB). About 2.1 minutes per run with 3 runs in parallel, roughly
-50 minutes for the full sweep; the analyses take about 2 minutes.
+80 minutes for the full sweep (width-128 runs take about 3.8 minutes); the analyses take about 2 minutes.
 
 ## Results
 
@@ -93,13 +98,14 @@ Held-out probe R2, fixed central mass, mean ± standard deviation over 5 seeds:
 | 100 | 0.788 ± 0.061 | 0.678 ± 0.019 | 0.998 ± 0.000 | 0.995 ± 0.001 |
 
 ![Fixed central mass](figs/gm1.png)
+![Width study](figs/width.png)
 ![Varied central mass](figs/gmvar.png)
 ![Failure cases](figs/failure.png)
 ![Example predictions](figs/examples.png)
 
 ## Limitations
 
-- One architecture and size (the authors' 2-layer, width-32 model), one force law, noise level 0.1.
+- One depth (2 layers), widths 16 to 128, one force law, noise level 0.1.
 - The force target is heavy-tailed near the sun, so R2 is dominated by a few points; the relative-error analysis in
   `figs/failure.png` is the more informative view.
 - Linear probes show what is decodable, not what the network uses. No causal interventions were run.

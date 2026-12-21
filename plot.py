@@ -47,3 +47,30 @@ for ds in ('gm1', 'gmvar'):
     for b in blocks:
         cell = lambda s, keys: ' / '.join(f"{np.mean([np.mean([r[m]['sites'][s][k][0] for k in keys]) for r in runs if r['block'] == b]):.3f}" for m in ('trained', 'untrained'))
         print(f'| {b} | ' + ' | '.join(cell(s, p[1]) for s in ('mlp_hidden1', 'ln_f') for p in panels[:2]) + ' |')
+
+# width study (fixed mass): width 32 comes from out/gm1
+runs = [json.load(open(f)) for f in glob.glob(f'{here}/out/width/*.json')]
+if runs:
+    runs += [dict(r, width=32) for r in map(json.load, map(open, glob.glob(f'{here}/out/gm1/*.json'))) if r['block'] in (2, 100)]
+    widths = sorted({r['width'] for r in runs})
+    cols = [(b, t, k) for b in (2, 100) for t, k in PANELS[:2]]
+    fig, axes = plt.subplots(1, 4, figsize=(13, 3.4), sharey=True)
+    print('\n## Width study, fixed central mass (held-out R2, trained / untrained)\n')
+    print('| Width | ' + ' | '.join(f'{t}, context {b}' for b, t, k in cols) + ' |\n|---' * 1 + '|---' * 4 + '|')
+    rows = {w: [] for w in widths}
+    for ax, (b, title, keys) in zip(axes, cols):
+        for model, label, color, ls in SERIES:
+            v = [[np.mean([r[model]['best'][k][0] for k in keys]) for r in runs if r['width'] == w and r['block'] == b] for w in widths]
+            m, s = np.array([np.mean(x) for x in v]), np.array([np.std(x) for x in v])
+            ax.errorbar(widths, m, yerr=s, color=color, ls=ls, lw=2, marker='o', ms=6, mec='white', mew=1.5, capsize=3, label=label)
+            for w, mi, si in zip(widths, m, s): rows[w].append(f'{mi:.3f} ± {si:.3f}')
+        ax.set_xscale('log'); ax.set_xticks(widths); ax.set_xticklabels(widths); ax.minorticks_off()
+        ax.set_title(f'{title}, context {b}', color=INK, fontsize=10, loc='left'); ax.set_xlabel('Model width', color=MUTED)
+        ax.grid(axis='y', color='#e6e6e6', lw=0.8); ax.set_axisbelow(True); ax.tick_params(colors=MUTED)
+        for sp in ('top', 'right'): ax.spines[sp].set_visible(False)
+        for sp in ('left', 'bottom'): ax.spines[sp].set_color('#cccccc')
+    axes[0].set_ylabel('Held-out probe R²', color=MUTED); axes[0].set_ylim(top=1.03); axes[0].legend(frameon=False, loc='lower right', fontsize=9)
+    fig.suptitle('Width study: probe score before and after training', color=INK, fontsize=12, x=0.01, ha='left')
+    fig.tight_layout(); fig.savefig(f'{here}/figs/width.png', dpi=200); plt.close(fig)
+    for w in widths:   # each cell: trained / untrained
+        print(f'| {w} | ' + ' | '.join(f'{rows[w][2 * i]} / {rows[w][2 * i + 1]}' for i in range(4)) + ' |')

@@ -1,5 +1,5 @@
 """Train the authors' regression transformer at one context length, then probe it.
-usage: run.py REPO DATA_DIR OUT.json BLOCK SEED [N_STEPS]
+usage: run.py REPO DATA_DIR OUT.json BLOCK SEED [N_STEPS] [WIDTH]
 
 Training follows the authors' kepler_cv_blocksize.py: 2 layers, n_embd 32, 1 head, AdamW lr 1e-3 (x0.1 at half),
 input noise 0.1, batch 128*100/block, loss on the last position when block < 100.
@@ -12,6 +12,7 @@ from sklearn.metrics import r2_score
 
 repo, data, out, block, seed = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5])
 n_steps = int(sys.argv[6]) if len(sys.argv) > 6 else 20001
+width = int(sys.argv[7]) if len(sys.argv) > 7 else 32
 sys.path.insert(0, repo)
 import kepler_cv_blocksize as K
 
@@ -83,8 +84,8 @@ def probe_model(model):
     return {'sites': sites, 'best': best}, (ptr_pred, pte_pred)
 
 
-res = {'block': block, 'seed': seed, 'n_steps': n_steps, 'device': dev.type}
-model = K.setup_model(block_size=block, n_layer=2, n_embd=32, device=dev)
+res = {'block': block, 'seed': seed, 'n_steps': n_steps, 'width': width, 'device': dev.type}
+model = K.setup_model(block_size=block, n_layer=2, n_embd=width, device=dev)
 res['untrained'], _ = probe_model(model)
 
 bs = 128 * 100 // block
