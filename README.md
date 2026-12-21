@@ -10,7 +10,7 @@ with 100 past positions it can read out the ellipse parameters ("Keplerian" mode
 **Short answer.**
 - The baseline reproduces (force R2 0.983 at context 2, ellipse R2 0.997 at context 100, using the authors' probe protocol).
 - Ellipse parameters are just as decodable from an untrained network as from a trained one, at every context length.
-- Force at context 2 is learned: relative error of the force probe drops from 23-53% (untrained) to 5-13% (trained).
+- Force at context 2 is learned: relative error of the force probe drops from 24-53% (untrained) to 5-13% (trained).
   At context 10 and 100 the trained and untrained networks are about equally poor.
 - When each orbit has its own central mass, training creates a representation of that mass at long context
   (R2 0.88 trained against 0.31 untrained at context 100).
