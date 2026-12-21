@@ -1,0 +1,11 @@
+# authors' code (cloned, not redistributed), generated data, checkpoints, logs
+repo/
+data/
+*.pt
+__pycache__/
+sweep.log
+sweep.err
+# superseded first attempts (float32 probes, single-seed try)
+out_float32_probe/
+out/b2_s1.json
+out/b100_s1.json
