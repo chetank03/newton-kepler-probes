@@ -16,6 +16,9 @@ with 100 past positions it can read out the ellipse parameters ("Keplerian" mode
   (R2 0.88 trained against 0.31 untrained at context 100).
 - The untrained network's scores grow with model width (force at context 2: 0.80 at width 16, 0.89 at width 128)
   while the trained force score stays near 0.96, which supports a random-feature explanation.
+- The same picture holds for 1, 2 and 4 layers, and for a 1/r^1.5 force law where the orbits are not ellipses
+  (energy and angular momentum are read equally well before and after training).
+- What training adds to the force score appears in the first 1,000 of 20,000 training steps.
 
 ## Setup
 
@@ -26,8 +29,8 @@ The authors' code is imported from `repo/` and is not redistributed here. Commit
 
 ## Reproduce
 
-    python sweep.py repo --jobs 3      # generates data, runs all 95 trainings (resumable)
-    python plot.py                     # figs/gm1.png, figs/gmvar.png, figs/width.png, result tables
+    python sweep.py repo --jobs 3      # generates data, runs all 151 trainings (resumable, about 2.2 h)
+    python plot.py                     # all tables, and the figures that need no checkpoints
     python analysis.py repo            # authors' probe protocol, failure cases (figs/failure.png)
     python examples.py repo            # example predictions (figs/examples.png)
 
@@ -35,7 +38,8 @@ A single run: `python run.py repo data/gm1 out/gm1/b2_s1.json 2 1` (context 2, s
 
 Saved results are in `out/` (one JSON per run, with every probe site) and all printed tables are in `results.md`,
 so the figures and tables can be regenerated with `plot.py` without training. `analysis.py` and `examples.py`
-need the checkpoints, which `sweep.py` writes next to the JSON files.
+use the fixed-mass data (`data/gm1/`) and checkpoints (`out/gm1/*.pt`), which are included, so they also run
+without training. `results.ipynb` is an executed notebook that rebuilds every table and figure.
 
 ## Files
 
@@ -43,11 +47,12 @@ need the checkpoints, which `sweep.py` writes next to the JSON files.
 |---|---|
 | `gen.py` | Orbit data. Same random draws as the authors' generator; optional per-orbit central mass |
 | `run.py` | Trains the authors' model at one context length, then runs all probes and controls |
-| `sweep.py` | All context lengths x 5 seeds for both datasets, plus the width study |
+| `sweep.py` | All context lengths x 5 seeds for both datasets, plus the width, depth, force-law and training-curve studies |
 | `plot.py` | Mean and standard deviation over seeds, figures and tables |
 | `analysis.py` | Authors' probe protocol next to ours, and failure cases |
 | `examples.py` | One-step-ahead predictions on held-out orbits |
 | `results.md` | All result tables |
+| `results.ipynb` | Executed notebook with every table and figure |
 
 ## Experimental setup
 
@@ -67,6 +72,14 @@ initialisation and the sampling of sequences; the orbit data is fixed. 65 runs i
 **Width study.** Fixed-mass data, widths 16, 64 and 128 at contexts 2 and 100, 5 seeds (30 more runs; width 32 is
 the main sweep). Depth, steps and data are unchanged.
 
+**Depth study.** Same, with 1 and 4 layers at width 32 (20 runs).
+
+**Force-law study.** Force GM / r^p with p = 2 and p = 1.5, same starting conditions (the p = 2 orbits are identical to
+`gm1`). For p = 1.5 the orbits are bound but do not close, so the probe targets are energy and angular momentum
+instead of the ellipse parameters. Contexts 2, 10, 100, 5 seeds (30 runs).
+
+**Training curves.** Fixed mass, contexts 2 and 100, 3 seeds, probes every 1000 steps (6 runs).
+
 **Probes.** Linear regression from the activations at the last position to the target: force at the current
 position (Fx, Fy), ellipse semi-axes (a, b), Laplace-Runge-Lenz vector, eccentricity, and central mass.
 Fitted on 5000 sequences from training orbits and scored (R2) on 5000 sequences from held-out orbits.
@@ -81,8 +94,8 @@ with the next position. (3) The authors' protocol: 1000 training sequences, fitt
 A float32 least-squares fit on them gave different R2 on different machines, so all our probes cast features to
 float64 and standardise them first.
 
-**Compute.** One NVIDIA RTX 5070 Ti (16 GB). About 2.1 minutes per run with 3 runs in parallel, roughly
-80 minutes for the full sweep (width-128 runs take about 3.8 minutes); the analyses take about 2 minutes.
+**Compute.** One NVIDIA RTX 5070 Ti (16 GB). About 2 to 4 minutes per run with 3 runs in parallel, roughly
+2.2 hours for all 151 runs; the analyses take about 2 minutes.
 
 ## Results
 
@@ -98,14 +111,17 @@ Held-out probe R2, fixed central mass, mean ± standard deviation over 5 seeds:
 | 100 | 0.788 ± 0.061 | 0.678 ± 0.019 | 0.998 ± 0.000 | 0.995 ± 0.001 |
 
 ![Fixed central mass](figs/gm1.png)
+![Training curves](figs/curve.png)
 ![Width study](figs/width.png)
+![Depth study](figs/depth.png)
+![Force-law study](figs/law.png)
 ![Varied central mass](figs/gmvar.png)
 ![Failure cases](figs/failure.png)
 ![Example predictions](figs/examples.png)
 
 ## Limitations
 
-- One depth (2 layers), widths 16 to 128, one force law, noise level 0.1.
+- One architecture family (widths 16 to 128, 1 to 4 layers), two force laws, noise level 0.1.
 - The force target is heavy-tailed near the sun, so R2 is dominated by a few points; the relative-error analysis in
   `figs/failure.png` is the more informative view.
 - Linear probes show what is decodable, not what the network uses. No causal interventions were run.

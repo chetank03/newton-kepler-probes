@@ -1,5 +1,5 @@
 """Train the authors' regression transformer at one context length, then probe it.
-usage: run.py REPO DATA_DIR OUT.json BLOCK SEED [N_STEPS] [WIDTH]
+usage: run.py REPO DATA_DIR OUT.json BLOCK SEED [N_STEPS] [WIDTH] [DEPTH] [CURVE_EVERY]
 
 Training follows the authors' kepler_cv_blocksize.py: 2 layers, n_embd 32, 1 head, AdamW lr 1e-3 (x0.1 at half),
 input noise 0.1, batch 128*100/block, loss on the last position when block < 100.
@@ -13,6 +13,8 @@ from sklearn.metrics import r2_score
 repo, data, out, block, seed = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5])
 n_steps = int(sys.argv[6]) if len(sys.argv) > 6 else 20001
 width = int(sys.argv[7]) if len(sys.argv) > 7 else 32
+depth = int(sys.argv[8]) if len(sys.argv) > 8 else 2
+curve_every = int(sys.argv[9]) if len(sys.argv) > 9 else 0     # if > 0, probe during training every this many steps
 sys.path.insert(0, repo)
 import kepler_cv_blocksize as K
 
@@ -21,7 +23,8 @@ if dev.type == 'cpu':
     torch.set_num_threads(1)          # lets several runs share a CPU
 np.random.seed(seed); torch.manual_seed(seed)
 tr, te = np.load(f'{data}/train.npz'), np.load(f'{data}/test.npz')
-PARAMS = ['a', 'b', 'LRL_x', 'LRL_y', 'e'] + (['GM'] if tr['GM'].std() > 0 else [])
+POWER = float(tr['p']) if 'p' in tr.files else 2.0       # force law GM / r^POWER
+PARAMS = [k for k in ['a', 'b', 'LRL_x', 'LRL_y', 'e', 'energy', 'Lz'] if k in tr.files] + (['GM'] if tr['GM'].std() > 0 else [])
 
 
 def seqs(d, s):
@@ -52,8 +55,8 @@ def acts(model, x):
 
 
 def targets(x, idx, d):
-    p = x[:, -1].cpu().numpy(); gm = d['GM'][idx]; r3 = (p ** 2).sum(1) ** 1.5
-    t = {'Fx': -gm * p[:, 0] / r3, 'Fy': -gm * p[:, 1] / r3, 'F_mag': gm / r3 ** (2 / 3)}   # force at the current position
+    p = x[:, -1].cpu().numpy(); gm = d['GM'][idx]; r = np.sqrt((p ** 2).sum(1))
+    t = {'Fx': -gm * p[:, 0] / r ** (POWER + 1), 'Fy': -gm * p[:, 1] / r ** (POWER + 1), 'F_mag': gm / r ** POWER}   # force at the current position
     t.update({k: d[k][idx] for k in PARAMS}); return t
 
 
@@ -84,8 +87,8 @@ def probe_model(model):
     return {'sites': sites, 'best': best}, (ptr_pred, pte_pred)
 
 
-res = {'block': block, 'seed': seed, 'n_steps': n_steps, 'width': width, 'device': dev.type}
-model = K.setup_model(block_size=block, n_layer=2, n_embd=width, device=dev)
+res = {'block': block, 'seed': seed, 'n_steps': n_steps, 'width': width, 'depth': depth, 'power': POWER, 'device': dev.type, 'curve': []}
+model = K.setup_model(block_size=block, n_layer=depth, n_embd=width, device=dev)
 res['untrained'], _ = probe_model(model)
 
 bs = 128 * 100 // block
@@ -98,6 +101,9 @@ for i in range(n_steps):
     loss = K.compute_loss_with_mask(model(xtr[b] + 0.1 * torch.randn_like(xtr[b]))[0], ytr[b])
     loss.backward(); opt.step(); opt.zero_grad()
     if i % 2000 == 0: print(block, i, round(loss.item(), 6), round(time.time() - t0), flush=True)
+    if curve_every and (i + 1) % curve_every == 0:      # best-site held-out R2 of every target at this step
+        res['curve'].append({'step': i + 1, **{k: v[0] for k, v in probe_model(model)[0]['best'].items()}})
+        model.train()
 res['train_minutes'] = (time.time() - t0) / 60
 model.eval()
 with torch.no_grad():
