@@ -53,6 +53,7 @@ without training. `results.ipynb` is an executed notebook that rebuilds every ta
 | `examples.py` | One-step-ahead predictions on held-out orbits |
 | `results.md` | All result tables |
 | `results.ipynb` | Executed notebook with every table and figure |
+| `report/DL_Project3_report.pdf` | Project report |
 
 ## Experimental setup
 
