@@ -20,6 +20,7 @@
 \author{Chetan Kodeboyina (ck3399) \quad Shwetanshu Raj (sr8250) \quad Ninad Rade (nr3263)\\ New York University, CS-GY 6953 / ECE-GY 7123 / Deep Learning \\ {\normalsize Code: \href{https://github.com/chetank03/newton-kepler-probes}{\texttt{github.com/chetank03/newton-kepler-probes}}}}
 \date{}
 
+\renewcommand{\dbltopfraction}{0.9}\renewcommand{\dblfloatpagefraction}{0.9}
 \begin{document}
 \maketitle
 
@@ -212,21 +213,21 @@ Ellipse, 100 & 0.998/0.995 & 0.997/0.991 & 0.997/0.977 & 0.991/0.939 \\
 
 \paragraph{Where the probes fail --} The force magnitude grows as $1/r^2$, so the few points close to the sun dominate $R^2$. Figure~\ref{fig:fail} shows the relative error of the force probe in each distance band. At context 2 and distances 0.3--2.0, the relative error is 5--13\% for the trained network and 24--53\% for the untrained one. At contexts 10 and 100, both perform similarly poorly (30--100\%). This is stronger evidence than $R^2$ for a learned force representation at short context, and it shows that the force is not accurately linearly decodable at longer contexts. The probes fail in three cases. Beyond distance 2.0 the force is small and the relative error exceeds 45\% for every network. Inside distance 0.3 the trained context-2 error rises to 32\%. The relative error of the semi-major-axis probe also grows with eccentricity at every context length (context 2, trained: 0.19 for $e<0.2$, 0.59 for $e>0.6$).
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
-\includegraphics[width=\columnwidth]{figs/examples.png}
+\includegraphics[width=0.62\textwidth]{figs/examples.png}
 \caption{One-step predictions on three held-out orbits with clean inputs (seed 1).}
 \label{fig:ex}
-\end{figure}
+\end{figure*}
 
 \paragraph{Example predictions --} Figure~\ref{fig:ex} shows a weakness of the baseline model. With clean inputs, the context-2 model predicts points pulled towards the inside of eccentric orbits (RMSE 0.082 and 0.130 at $e=0.45$ and 0.78). The context-100 predictions stay close to the orbit (RMSE 0.020 and 0.035). Trained on two noisy positions, the context-2 model appears to act more like a denoiser than an exact integrator. Its force decoding is accurate even though its predictions are not.
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
-\includegraphics[width=\columnwidth]{figs/intervene.png}
+\includegraphics[width=0.85\textwidth]{figs/intervene.png}
 \caption{Causal test after the first block (5 seeds). Left: gain of the prediction along the force change (1 = physical expectation) for radial, tangential and equally sized random edits, and for the untrained network; short bars show the share of $F\Delta t^2$ in the model's own prediction. Right: increase in test error after removing the decoded force, relative to an equally sized random edit.}
 \label{fig:causal}
-\end{figure}
+\end{figure*}
 
 \paragraph{Causal test --} At context 2, force edits shift the prediction along the intended direction in all five seeds (Figure~\ref{fig:causal}). The gain is $0.68\pm0.16$ for radial and $0.37\pm0.18$ for tangential changes, compared with 0.00 for equally sized random edits. For reference, the model's unedited prediction contains 0.88 of the expected force contribution $F\Delta t^2$. The increase in test error after removing the decoded force is $1.42\pm0.15$ times that from an equally sized random edit. The untrained network shows no response to any edit. So at short context the force affects the prediction and is not merely present in the activations. However, this effect is not unique to short context. At context 10 the gain varies widely across seeds ($-0.07\pm0.62$). At context 100 it exceeds the physical expectation of 1 ($2.56\pm0.94$ radial, $2.21\pm1.29$ tangential), even though the force probe at this site reaches only $R^2$ 0.54 and the edits are about three times larger than at context 2. Predicting the next position requires estimating how much the path bends, whether from a force law or from a fitted ellipse, and our edits change this estimate. The test therefore supports the use of force-like information at contexts 2 and 100, not how it is computed; context 10 is inconclusive. The first block's MLP hidden layer gives the best force decoding, but its unpenalised probe was the least stable between machines (held-out $R^2$ differed by up to 0.19), so Figure~\ref{fig:causal} uses the residual stream. At that MLP site the edits have a weaker effect at context 2 (gain $0.33\pm0.30$ radial, $0.10\pm0.10$ tangential) and almost none at context 100 (0.04), so the context-100 result depends on the site.
 
