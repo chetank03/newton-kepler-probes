@@ -32,7 +32,7 @@ The authors' code is imported from `repo/` and is not redistributed here. Commit
 
 ## Reproduce
 
-    python sweep.py repo --jobs 3      # generates data, runs all 151 trainings (resumable, about 2.2 h)
+    python sweep.py repo --jobs 3      # generates data, runs all 151 trainings (resumable, about 2.2 h with 3 jobs in parallel)
     python plot.py                     # all tables, and the figures that need no checkpoints
     python analysis.py repo            # authors' probe protocol, failure cases (figs/failure.png)
     python examples.py repo            # example predictions (figs/examples.png)
@@ -44,7 +44,7 @@ A single run: `python run.py repo data/gm1 out/gm1/b2_s1.json 2 1` (context 2, s
 Saved results are in `out/` (one JSON per run, with every probe site) and all printed tables are in `results.md`,
 so the figures and tables can be regenerated with `plot.py` without training. `analysis.py`, `examples.py`, `intervene.py` and `stability.py`
 use the fixed-mass data (`data/gm1/`) and checkpoints (`out/gm1/*.pt`), which are included, so they also run
-without training. `results.ipynb` is an executed notebook that rebuilds every table and figure.
+without training. `results.ipynb` is an executed notebook that rebuilds the tables and figures, except those of the causal test and the stability check.
 
 ## Files
 
@@ -59,7 +59,7 @@ without training. `results.ipynb` is an executed notebook that rebuilds every ta
 | `intervene.py` | Causal test: steer and remove the force reading in the activations, with random-edit controls |
 | `stability.py` | Probe stability: the same probes with ridge penalties, and GPU against CPU |
 | `results.md` | All result tables |
-| `results.ipynb` | Executed notebook with every table and figure |
+| `results.ipynb` | Executed notebook with the tables and figures (not the causal test or stability check) |
 | `report/DL_Project3_report.pdf` | Project report |
 
 ## Experimental setup
