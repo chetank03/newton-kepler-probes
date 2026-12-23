@@ -183,3 +183,31 @@ Force and ellipse: the reading set to its mean, positions held. Random: an edit 
 
 Worked example (context 2, seed 1, resid0, eps 0.25, r = 1.00): F = [ 0.987 -0.163], dF = [ 0.247 -0.041], prediction moved [ 0.0036 -0.004 ], physics says [ 0.0099 -0.0016]
 true next position: gain 0.98 (a check on the physics formula at dt = 0.2)
+
+## Probe stability (fixed mass, 5 seeds, `stability.py`)
+
+### Probe penalty (best-site held-out R2, trained / untrained, mean over 5 seeds)
+
+| Target | Context | No penalty | Ridge 0.0001 | Ridge 0.01 | Ridge 1 |
+|---|---|---|---|---|---|
+| force | 2 | 0.959 / 0.852 | 0.958 / 0.781 | 0.933 / 0.710 | 0.883 / 0.626 |
+| force | 5 | 0.884 / 0.755 | 0.869 / 0.711 | 0.836 / 0.634 | 0.769 / 0.511 |
+| force | 10 | 0.799 / 0.720 | 0.797 / 0.668 | 0.779 / 0.588 | 0.701 / 0.476 |
+| force | 20 | 0.702 / 0.634 | 0.704 / 0.620 | 0.693 / 0.572 | 0.643 / 0.474 |
+| force | 50 | 0.675 / 0.610 | 0.677 / 0.608 | 0.673 / 0.563 | 0.613 / 0.471 |
+| force | 100 | 0.788 / 0.678 | 0.792 / 0.679 | 0.786 / 0.623 | 0.767 / 0.528 |
+| ellipse | 2 | 0.921 / 0.950 | 0.924 / 0.856 | 0.858 / 0.718 | 0.659 / 0.538 |
+| ellipse | 5 | 0.954 / 0.955 | 0.949 / 0.905 | 0.941 / 0.803 | 0.886 / 0.643 |
+| ellipse | 10 | 0.963 / 0.959 | 0.962 / 0.935 | 0.951 / 0.867 | 0.894 / 0.750 |
+| ellipse | 20 | 0.979 / 0.968 | 0.977 / 0.958 | 0.973 / 0.924 | 0.949 / 0.847 |
+| ellipse | 50 | 0.989 / 0.989 | 0.988 / 0.987 | 0.988 / 0.976 | 0.975 / 0.938 |
+| ellipse | 100 | 0.998 / 0.995 | 0.997 / 0.991 | 0.997 / 0.977 | 0.991 / 0.939 |
+
+### Machine dependence (cuda vs cpu): largest change of a held-out R2
+
+| Probe | Any site, any target | Scores changed by more than 0.01 | Best site, force | Best site, ellipse |
+|---|---|---|---|---|
+| ols | 0.309 (b2_s3, trained, mlp_hidden0, e) | 13 of 4800 | 0.007 | 0.000 |
+| ridge0.0001 | 0.000 (b2_s4, trained, mlp_hidden0, LRL_x) | 0 of 4800 | 0.000 | 0.000 |
+| ridge0.01 | 0.000 (b2_s4, trained, mlp_hidden0, LRL_x) | 0 of 4800 | 0.000 | 0.000 |
+| ridge1 | 0.000 (b2_s4, trained, mlp_hidden0, b) | 0 of 4800 | 0.000 | 0.000 |
