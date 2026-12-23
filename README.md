@@ -18,6 +18,9 @@ with 100 past positions it can read out the ellipse parameters ("Keplerian" mode
   while the trained force score stays near 0.96, which supports a random-feature explanation.
 - The same picture holds for 1, 2 and 4 layers, and for a 1/r^1.5 force law where the orbits are not ellipses
   (energy and angular momentum are read equally well before and after training).
+- A causal test (editing the force reading in the activations) shows the context-2 model uses its force: the prediction
+  moves the way physics says (gain 0.68 radial, 0.37 tangential, 0.00 for equally sized random edits). The same edit also
+  moves the prediction at context 100, so the test shows that a force-like quantity is used, not how it is computed.
 - What training adds to the force score appears in the first 1,000 of 20,000 training steps.
 
 ## Setup
@@ -33,11 +36,13 @@ The authors' code is imported from `repo/` and is not redistributed here. Commit
     python plot.py                     # all tables, and the figures that need no checkpoints
     python analysis.py repo            # authors' probe protocol, failure cases (figs/failure.png)
     python examples.py repo            # example predictions (figs/examples.png)
+    python intervene.py repo           # causal test: edit the force reading, watch the prediction (figs/intervene.png)
+    python stability.py repo           # probe stability: ridge penalties (--diff compares two machines)
 
 A single run: `python run.py repo data/gm1 out/gm1/b2_s1.json 2 1` (context 2, seed 1).
 
 Saved results are in `out/` (one JSON per run, with every probe site) and all printed tables are in `results.md`,
-so the figures and tables can be regenerated with `plot.py` without training. `analysis.py` and `examples.py`
+so the figures and tables can be regenerated with `plot.py` without training. `analysis.py`, `examples.py`, `intervene.py` and `stability.py`
 use the fixed-mass data (`data/gm1/`) and checkpoints (`out/gm1/*.pt`), which are included, so they also run
 without training. `results.ipynb` is an executed notebook that rebuilds every table and figure.
 
@@ -51,6 +56,8 @@ without training. `results.ipynb` is an executed notebook that rebuilds every ta
 | `plot.py` | Mean and standard deviation over seeds, figures and tables |
 | `analysis.py` | Authors' probe protocol next to ours, and failure cases |
 | `examples.py` | One-step-ahead predictions on held-out orbits |
+| `intervene.py` | Causal test: steer and remove the force reading in the activations, with random-edit controls |
+| `stability.py` | Probe stability: the same probes with ridge penalties, and GPU against CPU |
 | `results.md` | All result tables |
 | `results.ipynb` | Executed notebook with every table and figure |
 | `report/DL_Project3_report.pdf` | Project report |
@@ -111,6 +118,10 @@ Held-out probe R2, fixed central mass, mean ± standard deviation over 5 seeds:
 | 50 | 0.675 ± 0.049 | 0.610 ± 0.093 | 0.989 ± 0.007 | 0.989 ± 0.003 |
 | 100 | 0.788 ± 0.061 | 0.678 ± 0.019 | 0.998 ± 0.000 | 0.995 ± 0.001 |
 
+These probes have no penalty. With a ridge penalty of 0.01 the untrained scores fall much more than the trained ones
+(force at context 2: 0.933 trained, 0.710 untrained; ellipse at context 100: 0.997 and 0.977), and the scores no longer
+depend on the machine. See the probe stability tables in `results.md`.
+
 ![Fixed central mass](figs/gm1.png)
 ![Training curves](figs/curve.png)
 ![Width study](figs/width.png)
@@ -119,13 +130,17 @@ Held-out probe R2, fixed central mass, mean ± standard deviation over 5 seeds:
 ![Varied central mass](figs/gmvar.png)
 ![Failure cases](figs/failure.png)
 ![Example predictions](figs/examples.png)
+![Causal test](figs/intervene.png)
 
 ## Limitations
 
 - One architecture family (widths 16 to 128, 1 to 4 layers), two force laws, noise level 0.1.
 - The force target is heavy-tailed near the sun, so R2 is dominated by a few points; the relative-error analysis in
   `figs/failure.png` is the more informative view.
-- Linear probes show what is decodable, not what the network uses. No causal interventions were run.
+- The main tables use probes with no penalty. Much of what the untrained network encodes lies in directions of very
+  small variance, so a penalised probe gives a larger trained-untrained gap.
+- Linear probes show what is decodable, not what the network uses. The causal test edits one layer along probe
+  directions, which need not be the directions the model uses, and context 10 is inconclusive.
 
 ## Acknowledgments
 

@@ -125,3 +125,89 @@ Fixed probe site, held-out R2 (trained / untrained):
 | 50 | untrained | 0.06 | 0.07 | 0.08 | 0.13 |
 | 100 | trained | 0.04 | 0.03 | 0.04 | 0.06 |
 | 100 | untrained | 0.08 | 0.06 | 0.06 | 0.10 |
+
+
+## Causal test (fixed mass, 5 seeds, `intervene.py`)
+
+### Causal test: Steering the force reading at resid0 (positions held fixed)
+
+Gain: how far the prediction moves along dF, in units of dF * dt^2 (1 = as physics says), mean over eps in [-0.5, -0.25, -0.1, 0.1, 0.25, 0.5], distances 0.3 to 2.0. Move ratio: mean shift of the prediction for the force edit over a random edit of the same size. Natural gain: share of F * dt^2 in the unedited prediction.
+
+| Context | Network | Gain: radial | Gain: tangential | Gain: random | Move ratio: radial | Move ratio: tangential | Natural gain | Force probe R2 |
+|---|---|---|---|---|---|---|---|---|
+| 2 | trained | 0.68 ± 0.16 | 0.37 ± 0.18 | -0.00 ± 0.01 | 1.69 ± 0.19 | 1.16 ± 0.29 | 0.88 ± 0.02 | 0.86 ± 0.08 |
+| 2 | untrained | -0.01 ± 0.02 | -0.01 ± 0.02 | 0.00 ± 0.00 | 1.01 ± 0.16 | 1.01 ± 0.17 | n/a | 0.68 ± 0.03 |
+| 10 | trained | -0.07 ± 0.62 | 0.03 ± 0.10 | 0.01 ± 0.01 | 1.58 ± 0.60 | 1.31 ± 0.52 | 0.94 ± 0.02 | 0.52 ± 0.05 |
+| 10 | untrained | -0.01 ± 0.04 | -0.01 ± 0.04 | 0.00 ± 0.00 | 0.83 ± 0.31 | 0.82 ± 0.29 | n/a | 0.49 ± 0.02 |
+| 100 | trained | 2.56 ± 0.94 | 2.21 ± 1.29 | 0.02 ± 0.03 | 1.65 ± 0.56 | 0.98 ± 0.29 | 0.96 ± 0.04 | 0.54 ± 0.05 |
+| 100 | untrained | -0.07 ± 0.15 | -0.07 ± 0.15 | 0.00 ± 0.00 | 1.40 ± 0.41 | 1.43 ± 0.42 | n/a | 0.50 ± 0.02 |
+
+### Causal test: Removing a reading at resid0 (test MSE after / before)
+
+Force and ellipse: the reading set to its mean, positions held. Random: an edit of the same size per sequence, positions held (median over random directions). Position: the position reading set to its mean.
+
+| Context | Network | Force | Random, same size | Force / random | Ellipse | Position |
+|---|---|---|---|---|---|---|
+| 2 | trained | 1.72 ± 0.20 | 1.21 ± 0.08 | 1.42 ± 0.15 | 1.14 ± 0.04 | 112.1 ± 22.5 |
+| 2 | untrained | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.0 ± 0.1 |
+| 10 | trained | 20.02 ± 8.72 | 10.68 ± 5.62 | 2.54 ± 1.44 | 5.70 ± 2.92 | 2514.1 ± 1799.9 |
+| 10 | untrained | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.1 ± 0.1 |
+| 100 | trained | 116.20 ± 24.94 | 98.36 ± 49.85 | 1.81 ± 1.38 | 26.00 ± 29.73 | 5257.9 ± 251.0 |
+| 100 | untrained | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.0 ± 0.1 |
+
+### Causal test: Steering the force reading at mlp_hidden0 (positions held fixed)
+
+Gain: how far the prediction moves along dF, in units of dF * dt^2 (1 = as physics says), mean over eps in [-0.5, -0.25, -0.1, 0.1, 0.25, 0.5], distances 0.3 to 2.0. Move ratio: mean shift of the prediction for the force edit over a random edit of the same size. Natural gain: share of F * dt^2 in the unedited prediction.
+
+| Context | Network | Gain: radial | Gain: tangential | Gain: random | Move ratio: radial | Move ratio: tangential | Natural gain | Force probe R2 |
+|---|---|---|---|---|---|---|---|---|
+| 2 | trained | 0.33 ± 0.30 | 0.10 ± 0.10 | 0.00 ± 0.01 | 0.89 ± 0.13 | 0.71 ± 0.17 | 0.88 ± 0.02 | 0.95 ± 0.06 |
+| 2 | untrained | -0.00 ± 0.01 | -0.00 ± 0.00 | -0.00 ± 0.00 | 0.93 ± 0.31 | 0.92 ± 0.32 | n/a | 0.76 ± 0.03 |
+| 10 | trained | 0.00 ± 0.11 | 0.02 ± 0.05 | -0.00 ± 0.00 | 1.10 ± 0.14 | 0.86 ± 0.17 | 0.94 ± 0.02 | 0.75 ± 0.02 |
+| 10 | untrained | -0.00 ± 0.00 | -0.00 ± 0.00 | -0.00 ± 0.00 | 0.93 ± 0.21 | 0.90 ± 0.20 | n/a | 0.65 ± 0.02 |
+| 100 | trained | 0.04 ± 0.04 | 0.04 ± 0.09 | -0.00 ± 0.00 | 0.93 ± 0.25 | 0.79 ± 0.18 | 0.96 ± 0.04 | 0.75 ± 0.05 |
+| 100 | untrained | 0.00 ± 0.01 | 0.00 ± 0.01 | 0.00 ± 0.00 | 1.01 ± 0.24 | 0.97 ± 0.25 | n/a | 0.62 ± 0.01 |
+
+### Causal test: Removing a reading at mlp_hidden0 (test MSE after / before)
+
+Force and ellipse: the reading set to its mean, positions held. Random: an edit of the same size per sequence, positions held (median over random directions). Position: the position reading set to its mean.
+
+| Context | Network | Force | Random, same size | Force / random | Ellipse | Position |
+|---|---|---|---|---|---|---|
+| 2 | trained | 1.35 ± 0.45 | 1.23 ± 0.27 | 1.08 ± 0.10 | 1.02 ± 0.04 | 29.2 ± 24.1 |
+| 2 | untrained | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.0 ± 0.0 |
+| 10 | trained | 1.38 ± 0.28 | 1.31 ± 0.21 | 1.06 ± 0.14 | 1.49 ± 0.59 | 236.9 ± 146.2 |
+| 10 | untrained | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.0 ± 0.0 |
+| 100 | trained | 1.47 ± 0.30 | 1.44 ± 0.20 | 1.02 ± 0.19 | 10.40 ± 10.81 | 597.1 ± 243.3 |
+| 100 | untrained | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.00 ± 0.00 | 1.0 ± 0.0 |
+
+Worked example (context 2, seed 1, resid0, eps 0.25, r = 1.00): F = [ 0.987 -0.163], dF = [ 0.247 -0.041], prediction moved [ 0.0036 -0.004 ], physics says [ 0.0099 -0.0016]
+true next position: gain 0.98 (a check on the physics formula at dt = 0.2)
+
+## Probe stability (fixed mass, 5 seeds, `stability.py`)
+
+### Probe penalty (best-site held-out R2, trained / untrained, mean over 5 seeds)
+
+| Target | Context | No penalty | Ridge 0.0001 | Ridge 0.01 | Ridge 1 |
+|---|---|---|---|---|---|
+| force | 2 | 0.959 / 0.852 | 0.958 / 0.781 | 0.933 / 0.710 | 0.883 / 0.626 |
+| force | 5 | 0.884 / 0.755 | 0.869 / 0.711 | 0.836 / 0.634 | 0.769 / 0.511 |
+| force | 10 | 0.799 / 0.720 | 0.797 / 0.668 | 0.779 / 0.588 | 0.701 / 0.476 |
+| force | 20 | 0.702 / 0.634 | 0.704 / 0.620 | 0.693 / 0.572 | 0.643 / 0.474 |
+| force | 50 | 0.675 / 0.610 | 0.677 / 0.608 | 0.673 / 0.563 | 0.613 / 0.471 |
+| force | 100 | 0.788 / 0.678 | 0.792 / 0.679 | 0.786 / 0.623 | 0.767 / 0.528 |
+| ellipse | 2 | 0.921 / 0.950 | 0.924 / 0.856 | 0.858 / 0.718 | 0.659 / 0.538 |
+| ellipse | 5 | 0.954 / 0.955 | 0.949 / 0.905 | 0.941 / 0.803 | 0.886 / 0.643 |
+| ellipse | 10 | 0.963 / 0.959 | 0.962 / 0.935 | 0.951 / 0.867 | 0.894 / 0.750 |
+| ellipse | 20 | 0.979 / 0.968 | 0.977 / 0.958 | 0.973 / 0.924 | 0.949 / 0.847 |
+| ellipse | 50 | 0.989 / 0.989 | 0.988 / 0.987 | 0.988 / 0.976 | 0.975 / 0.938 |
+| ellipse | 100 | 0.998 / 0.995 | 0.997 / 0.991 | 0.997 / 0.977 | 0.991 / 0.939 |
+
+### Machine dependence (cuda vs cpu): largest change of a held-out R2
+
+| Probe | Any site, any target | Scores changed by more than 0.01 | Best site, force | Best site, ellipse |
+|---|---|---|---|---|
+| ols | 0.309 (b2_s3, trained, mlp_hidden0, e) | 13 of 4800 | 0.007 | 0.000 |
+| ridge0.0001 | 0.000 (b2_s4, trained, mlp_hidden0, LRL_x) | 0 of 4800 | 0.000 | 0.000 |
+| ridge0.01 | 0.000 (b2_s4, trained, mlp_hidden0, LRL_x) | 0 of 4800 | 0.000 | 0.000 |
+| ridge1 | 0.000 (b2_s4, trained, mlp_hidden0, b) | 0 of 4800 | 0.000 | 0.000 |
