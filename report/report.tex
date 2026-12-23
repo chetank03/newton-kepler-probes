@@ -129,15 +129,24 @@ Ellipse, context 100 & $\approx$0.998 & 0.997$\pm$0.001 & 0.998$\pm$0.000 \\
  & \multicolumn{2}{c}{Force} & \multicolumn{2}{c}{Ellipse} \\
 Ctx & Trained & Untrained & Trained & Untrained \\
 \midrule
+\multicolumn{5}{l}{\textit{No penalty}} \\
 2 & 0.959$\pm$0.032 & 0.852$\pm$0.025 & 0.921$\pm$0.021 & 0.950$\pm$0.008 \\
 5 & 0.884$\pm$0.060 & 0.755$\pm$0.028 & 0.954$\pm$0.013 & 0.955$\pm$0.006 \\
 10 & 0.799$\pm$0.022 & 0.720$\pm$0.020 & 0.963$\pm$0.011 & 0.959$\pm$0.005 \\
 20 & 0.702$\pm$0.051 & 0.634$\pm$0.035 & 0.979$\pm$0.008 & 0.968$\pm$0.008 \\
 50 & 0.675$\pm$0.049 & 0.610$\pm$0.093 & 0.989$\pm$0.007 & 0.989$\pm$0.003 \\
 100 & 0.788$\pm$0.061 & 0.678$\pm$0.019 & 0.998$\pm$0.000 & 0.995$\pm$0.001 \\
+\midrule
+\multicolumn{5}{l}{\textit{Ridge penalty 0.01}} \\
+2 & 0.933$\pm$0.021 & 0.710$\pm$0.036 & 0.858$\pm$0.025 & 0.718$\pm$0.017 \\
+5 & 0.836$\pm$0.023 & 0.634$\pm$0.028 & 0.941$\pm$0.012 & 0.803$\pm$0.011 \\
+10 & 0.779$\pm$0.027 & 0.588$\pm$0.043 & 0.951$\pm$0.017 & 0.867$\pm$0.019 \\
+20 & 0.693$\pm$0.034 & 0.572$\pm$0.047 & 0.973$\pm$0.015 & 0.924$\pm$0.007 \\
+50 & 0.673$\pm$0.047 & 0.563$\pm$0.099 & 0.988$\pm$0.007 & 0.976$\pm$0.003 \\
+100 & 0.786$\pm$0.063 & 0.623$\pm$0.012 & 0.997$\pm$0.000 & 0.977$\pm$0.004 \\
 \bottomrule
 \end{tabular}
-\caption{Held-out probe $R^2$ with a fixed central mass, best probe site, 5 seeds.}
+\caption{Held-out probe $R^2$ with a fixed central mass, best probe site, 5 seeds. Top: least-squares probe. Bottom: the same probe with a ridge penalty of 0.01.}
 \label{tab:gm1}
 \end{table}
 
@@ -147,24 +156,8 @@ Ctx & Trained & Untrained & Trained & Untrained \\
 
 \paragraph{Numerical precision --} Our first sweep fitted the probes in single precision, following the authors' code, and the scores differed between two machines. The untrained activations are nearly collinear (condition number near $10^8$), which makes a single-precision least-squares fit unstable. On the same untrained activations (context 2, first MLP hidden layer, 3 seeds), $F_x$ $R^2$ was 0.60--0.63 with a single-precision fit and 0.80--0.87 with a double-precision fit on standardised features. Across three seeds on one machine, the untrained force score at context 2 rose from 0.63 in single to 0.86 in double precision. Under the authors' protocol, the untrained network scores 0.975 on the ellipse at context 100 and 0.797 on force at context 2, compared with 0.995 and 0.852 under ours. Precision is not the only difference between the protocols, but single-precision fitting can underestimate the untrained baseline.
 
-\paragraph{Probe stability --} To check that double precision removes the machine dependence, we re-ran all fixed-mass probes from the saved checkpoints on a GPU and on a CPU. The best-site scores in Table~\ref{tab:gm1} change by at most 0.007. Of 4,800 single-site scores, 13 change by more than 0.01, and 12 of these are at the first block's MLP hidden layer in trained context-2 networks. The near-collinearity also affects the conclusions. A ridge penalty of 0.01 mainly affects directions whose variance is below about $10^{-5}$ of one feature's. With it the machine dependence disappears, and the untrained scores fall much more than the trained ones (Table~\ref{tab:ridge}). The force gap at context 2 grows from 0.11 to 0.22. The ellipse gap at context 100 grows from 0.003 to 0.020, and at context 2 the order reverses, already at a penalty of $10^{-4}$. The untrained ellipse information is real, because it is scored on held-out orbits, but much of it lies in directions of very small variance. The untrained network still passes the ellipse probe at long context under every penalty ($R^2$ at least 0.94), but it matches the trained network only when the probe is unpenalised.
+\paragraph{Probe stability --} To check that double precision removes the machine dependence, we re-ran all fixed-mass probes from the saved checkpoints on a GPU and on a CPU. The best-site scores in Table~\ref{tab:gm1} change by at most 0.007. Of 4,800 single-site scores, 13 change by more than 0.01, and 12 of these are at the first block's MLP hidden layer in trained context-2 networks. The near-collinearity also affects the conclusions. A ridge penalty of 0.01 mainly affects directions whose variance is below about $10^{-5}$ of one feature's. With it the machine dependence disappears, and the untrained scores fall much more than the trained ones (Table~\ref{tab:gm1}, bottom). The force gap at context 2 grows from 0.11 to 0.22. The ellipse gap at context 100 grows from 0.003 to 0.020, and at context 2 the order reverses, already at a penalty of $10^{-4}$ (0.924 trained vs 0.856 untrained). With the penalty the trained network is better in all 5 seeds for both targets at every context length, except force at context 50 (4 of 5). Penalties of $10^{-4}$ and 1 are in \texttt{results.md}. The untrained ellipse information is real, because it is scored on held-out orbits, but much of it lies in directions of very small variance. The untrained network still passes the ellipse probe at long context under every penalty ($R^2$ at least 0.94), but it matches the trained network only when the probe is unpenalised.
 
-\begin{table}[t]
-\centering\small
-\setlength{\tabcolsep}{2pt}
-\begin{tabular}{lcccc}
-\toprule
- & None & $10^{-4}$ & $10^{-2}$ & 1 \\
-\midrule
-Force, 2 & 0.959/0.852 & 0.958/0.781 & 0.933/0.710 & 0.883/0.626 \\
-Force, 100 & 0.788/0.678 & 0.792/0.679 & 0.786/0.623 & 0.767/0.528 \\
-Ellipse, 2 & 0.921/0.950 & 0.924/0.856 & 0.858/0.718 & 0.659/0.538 \\
-Ellipse, 100 & 0.998/0.995 & 0.997/0.991 & 0.997/0.977 & 0.991/0.939 \\
-\bottomrule
-\end{tabular}
-\caption{Effect of a ridge penalty on the probes, by target and context length (best-site held-out $R^2$, trained/untrained, fixed mass, 5 seeds). Columns give the penalty.}
-\label{tab:ridge}
-\end{table}
 
 \begin{figure*}[t]
 \centering
@@ -241,7 +234,7 @@ Ellipse, 100 & 0.998/0.995 & 0.997/0.991 & 0.997/0.977 & 0.991/0.939 \\
 \item \textbf{A low probe score does not imply unused information --} At context 100 the force probe at the edited site reaches only $R^2$ 0.54, yet force-directed edits shift the prediction more than physics predicts. Both high and low probe scores can mislead.
 \end{enumerate}
 
-\paragraph{Limitations --} We study one architecture family (widths 16 to 128, 1 to 4 layers), two force laws and one noise level. With 5 seeds, the error bars for the mass probe at contexts 20 and 50 remain wide. Our main tables use unpenalised probes, and penalised probes give larger trained--untrained gaps (Table~\ref{tab:ridge}). Linear probes establish decodability, not use. Our causal test edits one layer along probe directions, which may differ from the directions the model uses, and the untrained network is a weak control because its output barely depends on its input. We have not established why the untrained mass $R^2$ declines with context. One possibility is that the nearly uniform attention at initialisation averages across positions and obscures the velocity information. The training curves use 3 seeds.
+\paragraph{Limitations --} We study one architecture family (widths 16 to 128, 1 to 4 layers), two force laws and one noise level. With 5 seeds, the error bars for the mass probe at contexts 20 and 50 remain wide. Our main tables use unpenalised probes, and penalised probes give larger trained--untrained gaps (Table~\ref{tab:gm1}, bottom). Linear probes establish decodability, not use. Our causal test edits one layer along probe directions, which may differ from the directions the model uses, and the untrained network is a weak control because its output barely depends on its input. We have not established why the untrained mass $R^2$ declines with context. One possibility is that the nearly uniform attention at initialisation averages across positions and obscures the velocity information. The training curves use 3 seeds.
 
 \section{Conclusion}
 We reproduced the main result of \citet{liu2026} and compared it with an untrained network. The force representation at short context is learned and survives the control. Long-context ellipse parameters are decoded nearly as well before training as after it, and the difference becomes clear only with a penalised probe, so the ellipse probe alone cannot establish a Keplerian representation. With a varied central mass, training mainly improves long-context mass decoding. The causal test shows that force-like information is used at context 2, but edits at one layer also shift predictions at context 100, so it cannot distinguish a Newtonian from a Keplerian model either. The probe results also hold across the tested depths (1, 2 and 4 layers) and for a force law without closed orbits. The trained--untrained gap depends on model width and on how the probe is fitted and evaluated, so we recommend that probe results of this kind always include an untrained baseline.
