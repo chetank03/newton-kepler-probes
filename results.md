@@ -203,6 +203,23 @@ true next position: gain 0.98 (a check on the physics formula at dt = 0.2)
 | ellipse | 50 | 0.989 / 0.989 | 0.988 / 0.987 | 0.988 / 0.976 | 0.975 / 0.938 |
 | ellipse | 100 | 0.998 / 0.995 | 0.997 / 0.991 | 0.997 / 0.977 | 0.991 / 0.939 |
 
+### Raw-input baseline: linear probe on every input position in the window, no network (held-out R2, mean over 5 seeds)
+
+| Target | Context | No penalty | Ridge 0.0001 | Ridge 0.01 | Ridge 1 |
+|---|---|---|---|---|---|
+| force | 2 | 0.441 | 0.441 | 0.441 | 0.441 |
+| force | 5 | 0.648 | 0.648 | 0.646 | 0.516 |
+| force | 10 | 0.640 | 0.640 | 0.640 | 0.530 |
+| force | 20 | 0.609 | 0.609 | 0.631 | 0.547 |
+| force | 50 | 0.566 | 0.567 | 0.604 | 0.561 |
+| force | 100 | 0.682 | 0.696 | 0.760 | 0.682 |
+| ellipse | 2 | -0.002 | -0.002 | -0.002 | -0.002 |
+| ellipse | 5 | -0.005 | -0.005 | -0.005 | -0.004 |
+| ellipse | 10 | -0.004 | -0.004 | -0.004 | -0.002 |
+| ellipse | 20 | -0.022 | -0.022 | -0.018 | -0.006 |
+| ellipse | 50 | -0.049 | -0.049 | -0.037 | -0.010 |
+| ellipse | 100 | -0.114 | -0.106 | -0.062 | -0.023 |
+
 ### Machine dependence (cuda vs cpu): largest change of a held-out R2
 
 | Probe | Any site, any target | Scores changed by more than 0.01 | Best site, force | Best site, ellipse |

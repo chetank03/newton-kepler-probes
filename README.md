@@ -9,7 +9,8 @@ with 100 past positions it can read out the ellipse parameters ("Keplerian" mode
 
 **Short answer.**
 - The baseline reproduces (force R2 0.983 at context 2, ellipse R2 0.997 at context 100, using the authors' probe protocol).
-- Ellipse parameters are just as decodable from an untrained network as from a trained one, at every context length.
+- Ellipse parameters are decoded nearly as well from an untrained network as from a trained one (R2 0.995 against
+  0.998 at context 100), while a linear probe on the raw inputs cannot decode them at all.
 - Force at context 2 is learned: relative error of the force probe drops from 24-53% (untrained) to 5-13% (trained).
   At context 10 and 100 the trained and untrained networks are about equally poor.
 - When each orbit has its own central mass, training creates a representation of that mass at long context
@@ -147,3 +148,5 @@ depend on the machine. See the probe stability tables in `results.md`.
 Model, training loop and data generator are from Liu, Sanborn, Ganguli and Tolias
 (https://github.com/KindXiaoming/newton-kepler). The orbit setting follows Vafa, Chang, Rambachan and Mullainathan,
 "What Has a Foundation Model Found? Using Inductive Bias to Probe for World Models".
+
+An AI assistant was used to help write and debug the code; the report describes this under "AI use".

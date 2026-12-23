@@ -4,7 +4,8 @@ usage: stability.py REPO [OUT.json]         re-probe, write OUT.json (default ou
 
 Re-probes the saved fixed-mass checkpoints (no retraining) at every site, with the plain least-squares probe
 of run.py and with ridge penalties (features standardised, 5,000 sequences, so a penalty of 0.01 only touches
-directions whose variance is below about 1e-5 of one feature's).
+directions whose variance is below about 1e-5 of one feature's). Also probes the raw inputs directly, with
+no network, using every position in the window.
 Machine check: run it on GPU and again with CUDA_VISIBLE_DEVICES=-1, then --diff the two files. The activations
 then differ only by rounding, so any change in a score is numerical.
 Saved: out/stability.json (GPU) and out/stability_cpu.json."""
@@ -37,6 +38,10 @@ def compute(repo):
                 for name, fit in zip(FITS, [ols] + [lambda a=a: Ridge(alpha=a) for a in ALPHAS]):
                     ns['LinearRegression'] = fit                             # probe() looks the name up at call time
                     r[f'{net}_{name}'] = ns['probe_model'](model)[0]['sites']
+            flat = lambda x: x.reshape(len(x), -1).cpu().numpy()             # no network: every input position in the window
+            for name, fit in zip(FITS, [ols] + [lambda a=a: Ridge(alpha=a) for a in ALPHAS]):
+                ns['LinearRegression'] = fit
+                r[f'raw_{name}'] = ns['probe'](flat(ns['xtr'][ns['ptr']]), flat(ns['xte'][ns['pte']]), ns['ttr'], ns['tte'])
             stored = json.load(open(f'{here}/out/gm1/b{block}_s{seed}.json'))
             gap = max(abs(r[f'{n}_ols'][s][k][0] - v[0]) for n in NETS for s, t in stored[n]['sites'].items() for k, v in t.items())
             print(block, seed, r['device'], f'largest difference to the stored sweep: {gap:.4f}', flush=True)
@@ -55,6 +60,12 @@ def table(d):
     for t in TARGETS:
         for b in BLOCKS:
             print(f'| {t} | {b} | ' + ' | '.join(' / '.join(f'{np.mean([best(d, b, s, n, f, t) for s in SEEDS]):.3f}' for n in NETS) for f in FITS) + ' |')
+    if 'raw_ols' in d['b2_s1']:
+        print('\n### Raw-input baseline: linear probe on every input position in the window, no network (held-out R2, mean over 5 seeds)\n')
+        print('| Target | Context | ' + ' | '.join('No penalty' if f == 'ols' else f'Ridge {f[5:]}' for f in FITS) + ' |\n|---|---|' + '---|' * len(FITS))
+        for t in TARGETS:
+            for b in BLOCKS:
+                print(f'| {t} | {b} | ' + ' | '.join(f"{np.mean([d[f'b{b}_s{s}'][f'raw_{f}'][k][0] for s in SEEDS for k in TARGETS[t]]):.3f}" for f in FITS) + ' |')
 
 
 if sys.argv[1] == '--diff':
